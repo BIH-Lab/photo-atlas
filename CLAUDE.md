@@ -15,6 +15,7 @@ AstroHopper KR(`d:\Astrohopper_BIH`)과 **별도 프로젝트**로 운영한다 
 - `index.html`, `css/app.css`, `js/app.js`: 화면. 자료 저장 이름은 `atlas:` 접두어
 - `js/photosky.js`: 사진 표시 독립 부품. 방향과 시야만 받아 그린다. AstroHopper 리뉴얼판(test.html)에 붙일 때 `proj:'ortho'`, `right/up/fwd` = `cam[0..2]`, `limX/limY` 그대로 쓰면 된다
 - `js/data.js`, `tiles/`: **생성 파일**. `tools/make_data.py`, `tools/make_tiles.py`로 만들고 `tools/check_tiles.py`로 원본과 대조
+- 버전은 `index.html`에서 관리: 제목, 화면 글자, 파일 주소의 `?v=` 를 함께 올린다. 글꼴·크기는 AstroHopper 리뉴얼판과 맞춘다(본문 IBM Plex Sans KR, 목록 숫자 Saira Semi Condensed)
 - `source/`: 원본 사진(198MB)과 공개 자료. Git에 올리지 않음
 - 점검: `python -m http.server`로 열기 (파일을 직접 열면 사진을 못 읽음)
 

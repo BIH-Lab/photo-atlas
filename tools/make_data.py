@@ -3,15 +3,18 @@
 #  iau.json   Stellarium skycultures/modern_iau/index.json      (CC BY-SA 4.0)
 #  hyg.csv    astronexus/HYG-Database hygdata_v41.csv           (CC BY-SA 4.0)
 #  ngc.csv, ngcadd.csv  mattiaverga/OpenNGC NGC.csv, addendum.csv (CC BY-SA 4.0)
-import csv, json, math, os
+import csv, json, math, os, re
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'); S = os.path.join(R, 'source')
 op = lambda f: open(os.path.join(S, f), encoding='utf8')
 KO = dict(x.split(':') for x in '''And:안드로메다 Ant:공기펌프 Aps:극락조 Aql:독수리 Aqr:물병 Ara:제단 Ari:양 Aur:마차부 Boo:목동 CMa:큰개 CMi:작은개 CVn:사냥개 Cae:조각칼 Cam:기린 Cap:염소 Car:용골 Cas:카시오페이아 Cen:센타우루스 Cep:세페우스 Cet:고래 Cha:카멜레온 Cir:컴퍼스 Cnc:게 Col:비둘기 Com:머리털 CrA:남쪽왕관 CrB:북쪽왕관 Crt:컵 Cru:남십자 Crv:까마귀 Cyg:백조 Del:돌고래 Dor:황새치 Dra:용 Equ:조랑말 Eri:에리다누스 For:화로 Gem:쌍둥이 Gru:두루미 Her:헤르쿨레스 Hor:시계 Hya:바다뱀 Hyi:물뱀 Ind:인디언 LMi:작은사자 Lac:도마뱀 Leo:사자 Lep:토끼 Lib:천칭 Lup:이리 Lyn:살쾡이 Lyr:거문고 Men:테이블산 Mic:현미경 Mon:외뿔소 Mus:파리 Nor:직각자 Oct:팔분의 Oph:뱀주인 Ori:오리온 Pav:공작 Peg:페가수스 Per:페르세우스 Phe:불사조 Pic:화가 PsA:남쪽물고기 Psc:물고기 Pup:고물 Pyx:나침반 Ret:그물 Scl:조각가 Sco:전갈 Sct:방패 Ser:뱀 Sex:육분의 Sge:화살 Sgr:궁수 Tau:황소 Tel:망원경 TrA:남쪽삼각형 Tri:삼각형 Tuc:큰부리새 UMa:큰곰 UMi:작은곰 Vel:돛 Vir:처녀 Vol:날치 Vul:여우'''.split())
-hip = {}; stars = []
+GREEK = dict(x.split(':') for x in 'Alp:α Bet:β Gam:γ Del:δ Eps:ε Zet:ζ Eta:η The:θ Iot:ι Kap:κ Lam:λ Mu:μ Nu:ν Xi:ξ Omi:ο Pi:π Rho:ρ Sig:σ Tau:τ Ups:υ Phi:φ Chi:χ Psi:ψ Ome:ω'.split())
+hip = {}; stars = []; every = []
 for r in csv.DictReader(op('hyg.csv')):
     if not r['mag'] or r['proper'] == 'Sol': continue
     p = [round(float(r['ra']) * 15, 3), round(float(r['dec']), 3)]
     if r['hip']: hip[int(r['hip'])] = p
+    b = r['bayer'].split('-'); by = GREEK[b[0]] + ''.join('¹²³⁴⁵⁶⁷⁸⁹'[int(n) - 1] for n in b[1:]) + ' ' + r['con'] if b[0] in GREEK else ''
+    if float(r['mag']) <= 6 and r['proper'] or float(r['mag']) <= 5 and by: every.append([r['proper'] or by, by if r['proper'] else '', *p, round(float(r['mag']), 1)])
     if r['proper'] and float(r['mag']) < 2.6: stars.append([r['proper'], *p, round(float(r['mag']), 1)])
 hip.setdefault(55203, [169.546, 31.529])   # 큰곰자리 크시: HYG에 HIP 번호가 없다
 stars.sort(key=lambda s: s[3])
@@ -21,7 +24,7 @@ for c in json.load(op('iau.json'))['constellations']:
     V = {tuple(p) for l in ls for p in l}; v = [0, 0, 0]
     for a, d in V:
         a, d = math.radians(a), math.radians(d); v[0] += math.cos(d) * math.cos(a); v[1] += math.cos(d) * math.sin(a); v[2] += math.sin(d)
-    con.append([KO[k] + '자리', round(math.degrees(math.atan2(v[1], v[0])) % 360, 2), round(math.degrees(math.atan2(v[2], math.hypot(v[0], v[1]))), 2), ls])
+    con.append([KO[k] + '자리', k, c['common_name']['english'], round(math.degrees(math.atan2(v[1], v[0])) % 360, 2), round(math.degrees(math.atan2(v[2], math.hypot(v[0], v[1]))), 2), ls])
 assert len(con) == 88 and len({c[0] for c in con}) == 88
 # 추천 대상: 자료 번호 | 표시 번호 | 이름 | 종류(O 산개성단, G 구상성단, N 성운, A 은하, S 별) | 설명
 T = '''Mel022|M45|플레이아데스|O|맨눈에도 보이는 푸른 별 무리. 쌍안경으로 볼 때 가장 보기 좋다
@@ -79,15 +82,37 @@ for f in ('ngc.csv', 'ngcadd.csv'):
         D[r['Name']] = r
         if r['M'] and r['Type'] != 'Dup': D.setdefault('M%03d' % int(r['M']), r)
 def sx(t, k): s = -1 if t[0] == '-' else 1; a, b, c = map(float, t.lstrip('+-').split(':')); return s * (a + b / 60 + c / 3600) * k
-tg = []
+tg = []; used = set()
+MAG = {'C014': 4.3, '@51.08,49.86,300': 1.2, 'C041': .5, 'Mel111': 1.8, '@292.68,27.96,0': 3.1, '@281.08,39.67,0': 3.9, 'M024': 4.6, 'NGC2244': 4.8, 'NGC4755': 4.2, 'M042': 4.0}   # OpenNGC에 등급이 없는 대상
+def mag(r): v = r['V-Mag'] or r['B-Mag']; return round(float(v), 1) if v else None
+def common(r): return r['Common names'].split(',')[0]
 for l in T.split('\n'):
     key, code, name, kind, note = l.split('|')
     if key[0] == '@': ra, de, size = map(float, key[1:].split(','))
     else: r = D[key]; ra, de, size = sx(r['RA'], 15), sx(r['Dec'], 1), float(r['MajAx'] or 0)
     h = ra / 15; season = '겨울' if 3 <= h < 8.4 else '봄' if 8.4 <= h < 14.4 else '여름' if 14.4 <= h < 20.6 else '가을'
-    tg.append([code, name, kind, round(ra, 3), round(de, 3), round(size), season, note]); print(code, name, tg[-1][3:7])
+    m = MAG[key] if key in MAG else mag(r); en = '' if key[0] == '@' else common(r)
+    if '·' not in code and key[0] != '@': used.add(r['Name'])
+    tg.append([code, name, kind, round(ra, 3), round(de, 3), round(size), season, note, m, en])
+    if m is None: print('등급 없음', code)
+every = [s for s in every if not any(t[2] == 'S' and abs(t[3] - s[2]) < .1 and abs(t[4] - s[3]) < .1 for t in tg)]; every.sort(key=lambda s: s[4])
+# 전체 목록: 11등급까지, 메시에 전부, 등급이 없으면 20분 이상 큰 성운·성단
+NAME = dict(x.split(':') for x in '''M1:게성운 M20:삼엽성운 M32:안드로메다의 위성은하 M110:안드로메다의 위성은하 M43:드메랑성운 M51:소용돌이은하 M57:고리성운 M63:해바라기은하 M64:검은눈은하 M76:작은아령성운 M81:보데은하 M82:시가은하 M83:남쪽바람개비은하 M87:처녀자리 A M97:올빼미성운 M104:솜브레로은하 NGC 104:큰부리새자리 47 NGC 457:올빼미성단 NGC 1499:캘리포니아성운 NGC 2024:불꽃성운 NGC 2070:타란툴라성운 NGC 2237:장미성운 NGC 2264:크리스마스트리성단 NGC 2392:에스키모성운 NGC 3242:목성의 유령 NGC 3372:용골자리성운 NGC 4038:더듬이은하 NGC 4565:바늘은하 NGC 4631:고래은하 NGC 4755:보석상자성단 NGC 5128:센타우루스 A NGC 6543:고양이눈성운 NGC 6826:깜빡이성운 NGC 6888:초승달성운 NGC 6960:서쪽 베일성운 NGC 6992:동쪽 베일성운 NGC 7009:토성성운 NGC 7293:나선성운 NGC 7635:거품성운 NGC 7662:푸른눈덩이성운 IC 1805:하트성운 IC 1848:소울성운 ESO056-115:대마젤란은하 NGC 292:소마젤란은하'''.replace(' NGC ', '|NGC ').replace(' IC ', '|IC ').replace(' ESO', '|ESO').replace(' M', '|M').split('|'))
+CLASS = {'OCl': 'O', '*Ass': 'O', 'Other': 'O', 'GCl': 'G', 'Neb': 'N', 'HII': 'N', 'PN': 'N', 'Cl+N': 'N', 'EmN': 'N', 'RfN': 'N', 'SNR': 'N', 'G': 'A', 'GPair': 'A', 'GTrpl': 'A', 'GGroup': 'A', '**': 'S'}
+dso = []; seen = set()
+for r in D.values():
+    if r['Name'] in used or r['Name'] in seen or r['Type'] not in CLASS or not r['RA']: continue
+    M = r['M'] and int(r['M']); m = MAG.get(r['Name'], mag(r)); size = float(r['MajAx'] or 0); seen.add(r['Name'])
+    if r['Type'] in ('Other', '**') and not M: continue
+    if not (M or (m is not None and m <= 11) or (m is None and size >= 20)): continue
+    n = r['Name']; code = f'M{M}' if M else re.sub(r'^(NGC|IC)0*(\d+)', r'\1 \2', n)
+    dso.append([code, NAME.pop(code, ''), CLASS[r['Type']], round(sx(r['RA'], 15), 3), round(sx(r['Dec'], 1), 3), round(size, 1) if size < 10 else round(size), m, common(r)])
+dso = [o for o in dso if not any('·' not in t[0] and t[2] in 'ON' and o[2] in 'ON' and abs(t[3] - o[3]) < .02 and abs(t[4] - o[4]) < .02 for t in tg)]   # 같은 대상에 번호가 둘 붙은 것
+print('짝이 없는 한글 이름:', NAME); dso.sort(key=lambda o: 99 if o[6] is None else o[6])
+codes = [o[0] for o in dso]; assert len(codes) == len(set(codes)), [c for c in codes if codes.count(c) > 1]
+have = {c for t in tg for c in t[0].split('·')} | set(codes); print('빠진 메시에:', [i for i in range(1, 111) if f'M{i}' not in have])
 J = lambda x: json.dumps(x, ensure_ascii=False, separators=(',', ':'))
 open(os.path.join(R, 'js', 'data.js'), 'w', encoding='utf8', newline='\n').write(
     '// tools/make_data.py 가 만드는 파일. 직접 고치지 않는다. 자료: Stellarium, HYG Database, OpenNGC (CC BY-SA 4.0), 골라내고 고침\n'
-    f'const ATLAS_CON={J(con)};\nconst ATLAS_STAR={J(stars)};\nconst ATLAS_TARGET={J(tg)};\n')
-print(len(con), len(stars), len(tg))
+    f'const ATLAS_CON={J(con)};\nconst ATLAS_STAR={J(stars)};\nconst ATLAS_TARGET={J(tg)};\nconst ATLAS_DSO={J(dso)};\nconst ATLAS_STARS={J(every)};\n')
+print('별자리', len(con), '이름 표시 별', len(stars), '추천', len(tg), '성단·성운·은하', len(dso), '목록 별', len(every))

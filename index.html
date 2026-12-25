@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<title>BIH Photo Atlas 0.0.0</title>
+<title>BIH Photo Atlas 0.0.1</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="실제 밤하늘 사진으로 보는 쌍안경 성도">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -10,19 +10,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230f1116'/><g fill='none' stroke='%23ff6b4a' stroke-width='3'><circle cx='11' cy='16' r='6'/><circle cx='21' cy='16' r='6'/></g></svg>">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&family=Saira+Semi+Condensed:wght@600&display=swap">
+<link rel="stylesheet" href="css/app.css?v=0.0.1">
 </head>
 <body>
 <canvas id="photo"></canvas><canvas id="over"></canvas>
-<header><b>Photo Atlas <small>0.0.0</small></b><span id="where"></span></header>
+<header><b>Photo Atlas <small>0.0.1</small></b><span id="where"></span></header>
 <p id="msg" role="status" hidden></p>
 <section id="card" hidden><div><b id="cn"></b><span id="cs"></span><p id="ct"></p></div><button id="cx" aria-label="대상 닫기">✕</button></section>
 <footer>
- <nav><button id="b_list" aria-expanded="false">추천 대상</button><button id="b_bino" aria-expanded="false">쌍안경</button><button id="b_con" aria-pressed="true">별자리</button><button id="b_set" aria-expanded="false">설정</button></nav>
+ <nav><button id="b_list" aria-expanded="false">목록</button><button id="b_bino" aria-expanded="false">쌍안경</button><button id="b_con" aria-pressed="true">별자리</button><button id="b_set" aria-expanded="false">설정</button></nav>
  <p class="credit">사진: <a href="https://noirlab.edu/public/images/noirlab2430b/" target="_blank" rel="noopener">NOIRLab/NSF/AURA/E. Slawik/M. Zamani</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> <span style="white-space:nowrap">(크기 조정·분할)</span></p>
 </footer>
-<section class="sheet" id="s_list" hidden><h2>쌍안경 추천 대상</h2><div class="seg" id="seasons"></div><div id="items"></div></section>
+<section class="sheet" id="s_list" aria-label="천체 목록" hidden>
+ <div class="ph"><h2>천체 목록</h2><button id="lx">지도</button></div>
+ <div class="pad"><input type="search" id="qs" placeholder="검색: 장미성운, Vega, M42" aria-label="천체 이름이나 번호로 검색" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  <div class="seg" id="tabs"><button data-t="near">주변 천체</button><button data-t="rec">쌍안경 추천</button></div>
+  <div id="f_near"><div class="sl"><label>반경 <b id="grv"></b><input type="range" id="gr" min="5" max="30"></label><label>한계등급 <b id="gmv"></b><input type="range" id="gm" min="4" max="11" step="0.5"></label></div><div class="chips" id="chips"></div></div>
+  <div class="seg" id="seasons"></div></div>
+ <div class="gh"><span id="gc" role="status"></span><button id="gs"></button></div>
+ <div id="items"></div></section>
 <section class="sheet" id="s_bino" hidden><h2>쌍안경 시야</h2><div id="binos"></div>
  <label class="row" id="own" hidden><span>실제 시야</span><input id="own_v" type="number" min="2" max="15" step="0.1" inputmode="decimal"><span>°</span></label>
  <p class="note">같은 배율이라도 제품마다 시야가 조금 다릅니다. 쌍안경에 적힌 실제 시야(°)를 직접 입력하면 가장 정확합니다.</p></section>
@@ -33,8 +40,8 @@
  <label class="row"><span>추천 대상 표시</span><input id="marks" type="checkbox"></label>
  <p class="note">사진은 오래 노출한 것이라 눈으로 볼 때보다 별과 성운이 훨씬 많이 보입니다. 실제 느낌에 가깝게 보려면 밝기를 낮추세요.</p>
  <p class="note">별자리 선: <a href="https://github.com/Stellarium/stellarium" target="_blank" rel="noopener">Stellarium</a> · 별: <a href="https://github.com/astronexus/HYG-Database" target="_blank" rel="noopener">HYG Database</a> · 성단·성운·은하: <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noopener">OpenNGC</a>. 모두 <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, 필요한 것만 골라 고침.</p></section>
-<script src="js/data.js"></script>
-<script src="js/photosky.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=0.0.1"></script>
+<script src="js/photosky.js?v=0.0.1"></script>
+<script src="js/app.js?v=0.0.1"></script>
 </body>
 </html>
